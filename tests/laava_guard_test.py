@@ -38,10 +38,10 @@ def _guard(auth_required=True, allowed=ALLOWED, writes=False):
     )
 
 
-def _tool_context(tool=None, error=None):
+def _tool_context(tool=None, error=None, name="some_tool"):
     get_tool = AsyncMock(return_value=tool, side_effect=error)
     return SimpleNamespace(
-        message=SimpleNamespace(name="some_tool"),
+        message=SimpleNamespace(name=name),
         fastmcp_context=SimpleNamespace(
             fastmcp=SimpleNamespace(get_tool=get_tool)
         ),
@@ -95,7 +95,7 @@ class TestDeploymentConfig(unittest.TestCase):
         config = ToolsConfig.load("laava_tools_config.yaml")
         self.assertFalse(config.is_namespace_enabled("labels"))
         self.assertFalse(config.is_namespace_enabled("assets"))
-        for namespace in ("customers", "search", "metadata"):
+        for namespace in ("customers", "search", "metadata", "ops"):
             self.assertTrue(config.is_namespace_enabled(namespace))
 
 
@@ -144,12 +144,30 @@ class TestMiddleware(unittest.IsolatedAsyncioTestCase):
                 await _guard().on_call_tool(context, call_next)
             call_next.assert_not_awaited()
 
-    async def test_write_tool_runs_when_enabled(self):
-        call_next = AsyncMock(return_value="ok")
-        result = await _guard(writes=True).on_call_tool(
-            _tool_context(_tool(False)), call_next
-        )
-        self.assertEqual(result, "ok")
+    async def test_laava_write_tools_run_when_enabled(self):
+        for name in laava_guard.LAAVA_WRITE_TOOLS:
+            call_next = AsyncMock(return_value="ok")
+            result = await _guard(writes=True).on_call_tool(
+                _tool_context(_tool(False), name=name), call_next
+            )
+            self.assertEqual(result, "ok")
+
+    async def test_other_write_tools_stay_blocked_when_enabled(self):
+        for name in ("assets_create_asset", "labels_manage_labels", "ops_x"):
+            call_next = AsyncMock()
+            with self.assertRaises(ToolError):
+                await _guard(writes=True).on_call_tool(
+                    _tool_context(_tool(False), name=name), call_next
+                )
+            call_next.assert_not_awaited()
+
+    async def test_laava_write_tools_are_blocked_when_disabled(self):
+        call_next = AsyncMock()
+        with self.assertRaises(ToolError):
+            await _guard().on_call_tool(
+                _tool_context(_tool(False), name="ops_pause"), call_next
+            )
+        call_next.assert_not_awaited()
 
 
 if __name__ == "__main__":

@@ -19,8 +19,9 @@ Both checks run on the server, so an MCP client or model cannot turn them off.
 * ``GOOGLE_ADS_MCP_ALLOWED_EMAILS``: comma separated Google account e-mail
   addresses that may use the server when OAuth is enabled. An empty list
   rejects every request.
-* ``ADS_WRITE_ENABLED``: only the value ``true`` allows tools that are not
-  annotated as read only. Anything else, including unset, blocks them.
+* ``ADS_WRITE_ENABLED``: only the value ``true`` allows the LAAVA write tools
+  (``LAAVA_WRITE_TOOLS``). Anything else, including unset, blocks them. Any
+  other tool that is not annotated as read only is always blocked.
 """
 
 import logging
@@ -43,6 +44,11 @@ ACCESS_DENIED_MESSAGE = (
 WRITES_DISABLED_MESSAGE = (
     "Write tools are disabled on this server. Only read only tools can run."
 )
+NOT_APPROVED_MESSAGE = "This tool is not an approved write tool on this server."
+
+# The only write tools that ADS_WRITE_ENABLED can unlock. Upstream write tools
+# have no LAAVA limits, so they stay blocked even if somebody mounts them.
+LAAVA_WRITE_TOOLS = frozenset({"ops_pause", "ops_lower_budget", "ops_revert"})
 
 
 def parse_allowed_emails(raw: str | None) -> frozenset[str]:
@@ -121,14 +127,18 @@ class LaavaGuardMiddleware(Middleware):
         return await call_next(context)
 
     async def on_call_tool(self, context: Any, call_next: Any) -> Any:
-        if not self.writes_enabled:
-            await self._require_read_only(context)
+        if not await self._is_read_only(context):
+            if not self.writes_enabled:
+                raise ToolError(WRITES_DISABLED_MESSAGE)
+            if context.message.name not in LAAVA_WRITE_TOOLS:
+                raise ToolError(NOT_APPROVED_MESSAGE)
         return await call_next(context)
 
-    async def _require_read_only(self, context: Any) -> None:
-        """Blocks the call unless the tool is explicitly read only.
+    async def _is_read_only(self, context: Any) -> bool:
+        """True only if the tool is explicitly read only.
 
-        An unknown tool, a missing annotation or a lookup error all block.
+        An unknown tool, a missing annotation or a lookup error count as not
+        read only.
         """
         read_only = False
         try:
@@ -138,6 +148,5 @@ class LaavaGuardMiddleware(Middleware):
             annotations = getattr(tool, "annotations", None)
             read_only = getattr(annotations, "read_only_hint", None) is True
         except Exception:  # fail closed
-            logger.warning("Could not resolve a tool; blocking the call.")
-        if not read_only:
-            raise ToolError(WRITES_DISABLED_MESSAGE)
+            logger.warning("Could not resolve a tool; treating it as write.")
+        return read_only
