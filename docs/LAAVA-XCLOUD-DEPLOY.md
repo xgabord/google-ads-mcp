@@ -2,10 +2,10 @@
 
 ## Scope
 This fork adds xCloud deployment configuration to the official Google Ads MCP.
-The server runs read only: `docker-compose.yml` selects
+The server is read only by default: `docker-compose.yml` selects
 `laava_tools_config.yaml`, which leaves the upstream `labels` and
 `assets` write tools unmounted, and the LAAVA guard blocks every tool that is
-not annotated as read only.
+not annotated as read only unless writes are switched on (see below).
 
 ## Access guard (`ads_mcp/laava_guard.py`)
 Active whenever the OAuth client variables are set (the HTTP deployment).
@@ -13,7 +13,28 @@ Active whenever the OAuth client variables are set (the HTTP deployment).
 | Variable | Meaning |
 | --- | --- |
 | `GOOGLE_ADS_MCP_ALLOWED_EMAILS` | Required. Comma separated Google accounts that may use the server. The e-mail must be verified by Google. Empty means nobody. |
-| `ADS_WRITE_ENABLED` | Only `true` allows write tools. Default `false`. |
+| `ADS_WRITE_ENABLED` | Only `true` allows the LAAVA write tools. Default `false`. Upstream write tools stay blocked either way. |
+| `ADS_WRITE_CUSTOMER_IDS` | Comma separated accounts that may be changed. Default empty: none. |
+| `ADS_CHANGE_LOG_PATH` | Change log file, set by `docker-compose.yml` on the persistent volume. |
+
+## Write tools (`ads_mcp/tools/laava_ops.py`)
+| Tool | What it does |
+| --- | --- |
+| `ops_pause` | Pauses an enabled campaign, ad group, asset group or ad. |
+| `ops_lower_budget` | Lowers a campaign's own daily budget. No raising, no shared or total budgets. |
+| `ops_revert` | Restores the previous value of a change made here: within 24 hours, once, and only if the value was not changed since. This can enable an entity or raise a budget back. |
+| `ops_changes` | Read only: lists the change log. |
+
+Every write takes two calls. `validate_only=True` (default) runs a Google Ads
+dry run and returns the old and new value with a `checksum` that only this
+server can issue. `validate_only=False` applies it once, within 15 minutes, if
+the same user sends the same parameters and the account value is unchanged.
+The change is logged as `pending` before it is sent, so nothing is applied
+without a log entry.
+
+**Limit:** the second call is made by the same client as the first. The
+approval between them is the user's confirmation in the chat; the server does
+not verify it. That is why this phase only reduces spend (plus revert).
 
 **Before redeploying:** add `GOOGLE_ADS_MCP_ALLOWED_EMAILS` to the xCloud
 Environment File. Docker Compose refuses to start without it.

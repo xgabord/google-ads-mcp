@@ -27,6 +27,10 @@ services:
       GOOGLE_ADS_MCP_TOOLS_CONFIG: "/app/laava_tools_config.yaml"
       # Only the value "true" allows tools that can change an account.
       ADS_WRITE_ENABLED: "${ADS_WRITE_ENABLED:-false}"
+      # Comma separated accounts the write tools may change. Empty means none.
+      ADS_WRITE_CUSTOMER_IDS: "${ADS_WRITE_CUSTOMER_IDS:-}"
+      # Change log on the persistent volume.
+      ADS_CHANGE_LOG_PATH: "/var/lib/google-ads-mcp/laava_changes.jsonl"
       # Optional: only set if accessing LAAVA through a manager (MCC) account.
       GOOGLE_ADS_LOGIN_CUSTOMER_ID: "${GOOGLE_ADS_LOGIN_CUSTOMER_ID:-}"
       # Optional for configurations with Google Cloud project API-level access.
