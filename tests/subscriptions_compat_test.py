@@ -25,6 +25,9 @@ from ads_mcp.coordinator import ensure_subscriptions_listen
 class SubscriptionsListenCompatibilityTest(unittest.TestCase):
     def test_registers_missing_subscriptions_listen_handler(self):
         server = FastMCP("compat-test")
+        # Newer FastMCP releases register the handler natively. Remove it so
+        # that the fallback registration is still exercised.
+        server._mcp_server._request_handlers.pop("subscriptions/listen", None)
 
         self.assertNotIn(
             "subscriptions/listen", server._mcp_server._request_handlers
