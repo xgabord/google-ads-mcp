@@ -92,7 +92,7 @@ class TestParsing(unittest.TestCase):
 class TestDeploymentConfig(unittest.TestCase):
 
     def test_write_namespaces_are_disabled(self):
-        config = ToolsConfig.load("deploy/laava_tools_config.yaml")
+        config = ToolsConfig.load("laava_tools_config.yaml")
         self.assertFalse(config.is_namespace_enabled("labels"))
         self.assertFalse(config.is_namespace_enabled("assets"))
         for namespace in ("customers", "search", "metadata"):

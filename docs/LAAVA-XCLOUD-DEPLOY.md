@@ -3,7 +3,7 @@
 ## Scope
 This fork adds xCloud deployment configuration to the official Google Ads MCP.
 The server runs read only: `docker-compose.yml` selects
-`deploy/laava_tools_config.yaml`, which leaves the upstream `labels` and
+`laava_tools_config.yaml`, which leaves the upstream `labels` and
 `assets` write tools unmounted, and the LAAVA guard blocks every tool that is
 not annotated as read only.
 
