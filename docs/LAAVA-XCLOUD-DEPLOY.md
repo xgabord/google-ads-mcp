@@ -1,9 +1,25 @@
 # LAAVA Google Ads MCP on xCloud (Docker + Nginx)
 
 ## Scope
-This branch adds xCloud deployment configuration to the official Google Ads MCP fork.
-The upstream Google Ads MCP's current tools are read-only; this deployment does not
-implement or activate campaign modifications.
+This fork adds xCloud deployment configuration to the official Google Ads MCP.
+The server runs read only: `docker-compose.yml` selects
+`laava_tools_config.yaml`, which leaves the upstream `labels` and
+`assets` write tools unmounted, and the LAAVA guard blocks every tool that is
+not annotated as read only.
+
+## Access guard (`ads_mcp/laava_guard.py`)
+Active whenever the OAuth client variables are set (the HTTP deployment).
+
+| Variable | Meaning |
+| --- | --- |
+| `GOOGLE_ADS_MCP_ALLOWED_EMAILS` | Required. Comma separated Google accounts that may use the server. The e-mail must be verified by Google. Empty means nobody. |
+| `ADS_WRITE_ENABLED` | Only `true` allows write tools. Default `false`. |
+
+**Before redeploying:** add `GOOGLE_ADS_MCP_ALLOWED_EMAILS` to the xCloud
+Environment File. Docker Compose refuses to start without it.
+
+**After deploying:** run `customers_list_accessible_customers` from the
+allowed account, then confirm that a different Google account is rejected.
 
 ## Prerequisites
 - Google Cloud project `laava-marketing-mcp` with Google Ads API enabled and

@@ -21,6 +21,12 @@ services:
       GOOGLE_ADS_MCP_STORAGE_TYPE: "filetree"
       GOOGLE_ADS_MCP_STORAGE_PATH: "/var/lib/google-ads-mcp"
       GOOGLE_ADS_MCP_STORAGE_ENCRYPTION_KEY: "${GOOGLE_ADS_MCP_STORAGE_ENCRYPTION_KEY:?Persistent encryption key required}"
+      # Comma separated Google accounts that may use this server.
+      GOOGLE_ADS_MCP_ALLOWED_EMAILS: "${GOOGLE_ADS_MCP_ALLOWED_EMAILS:?Allowed Google account e-mail list required}"
+      # LAAVA tool selection: read only namespaces.
+      GOOGLE_ADS_MCP_TOOLS_CONFIG: "/app/laava_tools_config.yaml"
+      # Only the value "true" allows tools that can change an account.
+      ADS_WRITE_ENABLED: "${ADS_WRITE_ENABLED:-false}"
       # Optional: only set if accessing LAAVA through a manager (MCC) account.
       GOOGLE_ADS_LOGIN_CUSTOMER_ID: "${GOOGLE_ADS_LOGIN_CUSTOMER_ID:-}"
       # Optional for configurations with Google Cloud project API-level access.

@@ -1,0 +1,10 @@
+# LAAVA deployment tool selection, used through GOOGLE_ADS_MCP_TOOLS_CONFIG
+# (see docker-compose.yml). The upstream write tools stay unmounted until the
+# LAAVA write guards are complete.
+
+namespaces:
+  customers: true
+  search: true
+  metadata: true
+  labels: false
+  assets: false
